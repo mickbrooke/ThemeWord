@@ -1,15 +1,18 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Star, Trophy, ArrowRight, RotateCcw } from 'lucide-react';
+import { Star, Trophy, ArrowRight, RotateCcw, Crown } from 'lucide-react';
 
 interface LevelCompleteModalProps {
   isOpen: boolean;
   levelNumber: number;
   levelName: string;
   score: number;
+  bestScore: number;
+  isNewBest: boolean;
   bonusCount: number;
   onNextLevel: () => void;
   onReplayLevel: () => void;
+  onOpenHighScores: () => void;
 }
 
 export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
@@ -17,9 +20,12 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   levelNumber,
   levelName,
   score,
+  bestScore,
+  isNewBest,
   bonusCount,
   onNextLevel,
-  onReplayLevel
+  onReplayLevel,
+  onOpenHighScores,
 }) => {
   if (!isOpen) return null;
 
@@ -54,22 +60,34 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
             Level {levelNumber} Cleared!
           </span>
 
-          <h2 className="text-2xl font-black font-display text-white mb-4">
+          <h2 className="text-2xl font-black font-display text-white mb-2">
             {levelName}
           </h2>
 
+          {isNewBest && (
+            <div className="flex items-center gap-1.5 text-amber-300 text-xs font-extrabold mb-3">
+              <Crown className="w-4 h-4 text-amber-400" />
+              <span>New Personal Best Score!</span>
+            </div>
+          )}
+
           {/* Stats Box */}
-          <div className="w-full bg-sky-950/60 border border-sky-500/30 rounded-2xl p-4 mb-5 flex items-center justify-around">
-            <div className="flex flex-col items-center">
-              <span className="text-xs text-sky-200">Total Score</span>
-              <span className="text-xl font-black text-amber-400 font-mono">
+          <div className="w-full bg-sky-950/60 border border-sky-500/30 rounded-2xl p-3.5 mb-5 grid grid-cols-3 divide-x divide-sky-600/30">
+            <div className="flex flex-col items-center px-1">
+              <span className="text-[11px] text-sky-200">Score</span>
+              <span className="text-lg font-black text-amber-400 font-mono tabular-nums">
                 {score}
               </span>
             </div>
-            <div className="h-8 w-px bg-sky-600/30" />
-            <div className="flex flex-col items-center">
-              <span className="text-xs text-sky-200">Bonus Words</span>
-              <span className="text-xl font-black text-emerald-400 font-mono">
+            <div className="flex flex-col items-center px-1">
+              <span className="text-[11px] text-sky-200">Best</span>
+              <span className="text-lg font-black text-sky-100 font-mono tabular-nums">
+                {Math.max(bestScore, score)}
+              </span>
+            </div>
+            <div className="flex flex-col items-center px-1">
+              <span className="text-[11px] text-sky-200">Bonus</span>
+              <span className="text-lg font-black text-emerald-400 font-mono tabular-nums">
                 +{bonusCount}
               </span>
             </div>
@@ -85,13 +103,23 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
               <ArrowRight className="w-4 h-4 stroke-[3]" />
             </button>
 
-            <button
-              onClick={onReplayLevel}
-              className="w-full py-2.5 px-4 rounded-xl bg-sky-900/40 hover:bg-sky-800/50 text-sky-200 hover:text-white font-semibold text-xs border border-sky-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Replay Level</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={onOpenHighScores}
+                className="py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 hover:text-white font-semibold text-xs border border-amber-400/35 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                <span>High Scores</span>
+              </button>
+
+              <button
+                onClick={onReplayLevel}
+                className="py-2.5 px-3 rounded-xl bg-sky-900/40 hover:bg-sky-800/50 text-sky-200 hover:text-white font-semibold text-xs border border-sky-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Replay</span>
+              </button>
+            </div>
           </div>
         </motion.div>
       </div>

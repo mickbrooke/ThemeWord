@@ -2,17 +2,20 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Sparkles, Award } from 'lucide-react';
 import { FoundWordEntry } from '../types.ts';
+import { GamePackConfig } from '../data/packs.ts';
 
 interface BonusWordsModalProps {
   isOpen: boolean;
   onClose: () => void;
   bonusWords: FoundWordEntry[];
+  packConfig: GamePackConfig;
 }
 
 export const BonusWordsModal: React.FC<BonusWordsModalProps> = ({
   isOpen,
   onClose,
-  bonusWords
+  bonusWords,
+  packConfig
 }) => {
   if (!isOpen) return null;
 
@@ -43,7 +46,7 @@ export const BonusWordsModal: React.FC<BonusWordsModalProps> = ({
           </div>
 
           <p className="text-xs text-sky-200/80 my-2.5 shrink-0">
-            Extra valid Emmerdale words swiped from your letter tiles earn +50 bonus points each!
+            {packConfig.bonusDesc}
           </p>
 
           {/* List of Bonus Words */}
@@ -52,7 +55,7 @@ export const BonusWordsModal: React.FC<BonusWordsModalProps> = ({
               <div className="text-center py-8 text-sky-300/60 text-xs flex flex-col items-center">
                 <Sparkles className="w-6 h-6 text-amber-400/50 mb-2" />
                 <span>No bonus words found yet.</span>
-                <span className="mt-1">Swipe any extra Emmerdale word on the grid to earn bonus points!</span>
+                <span className="mt-1">{packConfig.bonusEmptyHint}</span>
               </div>
             ) : (
               bonusWords.map((entry) => (

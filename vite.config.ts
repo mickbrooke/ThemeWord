@@ -5,8 +5,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(({ command }) => {
   return {
-    // Serve at '/' in development (for AI Studio preview) and '/EmmerWord/' in build (for GitHub Pages)
-    base: command === 'build' ? '/EmmerWord/' : '/',
+    // Serve at '/' in development and relative './' in build so it works on any GitHub Pages repo path
+    base: command === 'build' ? './' : '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

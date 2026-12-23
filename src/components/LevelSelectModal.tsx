@@ -2,10 +2,13 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, HelpCircle, Trophy, Shuffle, CheckCircle2, Sparkles } from 'lucide-react';
 import { ReefLevel } from '../data/reefLevels.ts';
+import { GAME_PACKS, GamePackId } from '../data/packs.ts';
 
 interface LevelSelectModalProps {
   isOpen: boolean;
   onClose: () => void;
+  activePackId: GamePackId;
+  onSelectPack: (packId: GamePackId) => void;
   levels: ReefLevel[];
   completedLevelIds: Set<number>;
   currentLevelId: number;
@@ -13,11 +16,14 @@ interface LevelSelectModalProps {
   onGenerateNextPuzzle: () => void;
   onStartNewRun: () => void;
   onOpenHowToPlay: () => void;
+  onOpenHighScores: () => void;
 }
 
 export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
   isOpen,
   onClose,
+  activePackId,
+  onSelectPack,
   levels,
   completedLevelIds,
   currentLevelId,
@@ -25,8 +31,11 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
   onGenerateNextPuzzle,
   onStartNewRun,
   onOpenHowToPlay,
+  onOpenHighScores,
 }) => {
   if (!isOpen) return null;
+
+  const activePack = GAME_PACKS[activePackId];
 
   return (
     <AnimatePresence>
@@ -42,7 +51,9 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
             <div className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-amber-400" />
               <div>
-                <h2 className="text-lg font-black font-display text-white leading-tight">Endless Run</h2>
+                <h2 className="text-lg font-black font-display text-white leading-tight">
+                  {activePack.brandName} Run
+                </h2>
                 <p className="text-[11px] text-sky-300/80">
                   {completedLevelIds.size} cleared · randomized every run
                 </p>
@@ -56,8 +67,39 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
             </button>
           </div>
 
+          {/* Segmented Game Switcher: EmmerWord | BolanWord */}
+          <div className="pt-3 shrink-0">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950/60 border border-sky-500/20">
+              {(['emmerdale', 'bolan'] as const).map((id) => {
+                const pack = GAME_PACKS[id];
+                const isSelected = id === activePackId;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onSelectPack(id)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                      isSelected
+                        ? 'bg-amber-400 text-slate-950 shadow'
+                        : 'text-sky-200 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <span>{pack.brandName}</span>
+                    <span
+                      className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
+                        isSelected ? 'bg-slate-950/15 text-slate-950' : 'bg-white/10 text-sky-300'
+                      }`}
+                    >
+                      {pack.badgeLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Quick Actions: Generate Next Puzzle & New Randomized Run */}
-          <div className="grid grid-cols-2 gap-2 pt-3 shrink-0">
+          <div className="grid grid-cols-2 gap-2 pt-2.5 shrink-0">
             <button
               onClick={() => {
                 onGenerateNextPuzzle();
@@ -81,7 +123,7 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
             </button>
           </div>
 
-          {/* Levels Generated in Current Run (newest at top for easy scrolling on long runs) */}
+          {/* Levels Generated in Current Run (newest at top) */}
           <div className="flex-1 min-h-0 overflow-y-auto py-3 space-y-2 pr-1">
             {[...levels].reverse().map((lvl: ReefLevel) => {
               const isCurrent = lvl.id === currentLevelId;
@@ -89,7 +131,7 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
 
               return (
                 <button
-                  key={lvl.id}
+                  key={`${activePackId}-${lvl.id}`}
                   onClick={() => {
                     onSelectLevel(lvl.id);
                     onClose();
@@ -126,9 +168,7 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {isCompleted && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    )}
+                    {isCompleted && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
                     {isCurrent && (
                       <span className="text-[10px] uppercase tracking-wider font-extrabold text-amber-400 bg-amber-400/20 px-2 py-0.5 rounded">
                         Current
@@ -140,8 +180,8 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
             })}
           </div>
 
-          {/* Footer with How To Play */}
-          <div className="pt-3 border-t border-sky-600/30 shrink-0 flex items-center justify-between">
+          {/* Footer with How To Play & High Scores */}
+          <div className="pt-3 border-t border-sky-600/30 shrink-0 flex items-center justify-between gap-2">
             <button
               onClick={() => {
                 onClose();
@@ -150,9 +190,18 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
               className="flex items-center gap-1.5 text-xs text-sky-200 hover:text-white transition-colors cursor-pointer py-1"
             >
               <HelpCircle className="w-4 h-4 text-amber-400" />
-              <span>How To Play Rules</span>
+              <span>Rules</span>
             </button>
-            <span className="text-[10px] text-sky-400">EmmerWord · Endless</span>
+            <button
+              onClick={() => {
+                onClose();
+                onOpenHighScores();
+              }}
+              className="flex items-center gap-1.5 text-xs text-amber-200 hover:text-white transition-colors cursor-pointer py-1 font-semibold"
+            >
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <span>High Scores</span>
+            </button>
           </div>
         </motion.div>
       </div>

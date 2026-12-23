@@ -1,15 +1,26 @@
+// EmmerWord (Yorkshire Dales) scenic backgrounds
 import emmerdaleFarmImg from '../assets/images/emmerdale_farm_1797525300260.jpg';
 import woolpackPubImg from '../assets/images/woolpack_pub_1797525300649.jpg';
 import dingleCottageImg from '../assets/images/dingle_cottage_1797525301614.jpg';
 import homeFarmManorImg from '../assets/images/home_farm_manor_1797525301528.jpg';
 import villageMainStreetImg from '../assets/images/village_main_street_1797525301522.jpg';
 import yorkshireDalesStormImg from '../assets/images/yorkshire_dales_storm_1797525302229.jpg';
-import { EMMERDALE_WORDS } from './emmerdaleWords.ts';
+
+// BolanWord (T. Rex & Marc Bolan) scenic backgrounds
+import electricStageImg from '../assets/images/trex_electric_stage_1797993281829.jpg';
+import glamDiscoImg from '../assets/images/trex_glam_disco_1797993283304.jpg';
+import cosmicSwanImg from '../assets/images/trex_cosmic_swan_1797993283683.jpg';
+import sliderVinylImg from '../assets/images/trex_slider_vinyl_1797993283555.jpg';
+import mysticForestImg from '../assets/images/trex_mystic_forest_1797993284738.jpg';
+import chromeCruiserImg from '../assets/images/trex_chrome_cruiser_1797993285853.jpg';
+
+import { GAME_PACKS, GamePackId } from './packs.ts';
 
 export interface ReefLevel {
   id: number;
   name: string;
   pack: string;
+  packId: GamePackId;
   tiles: string[];
   tileBadges: number[];
   tileScores: number[];
@@ -21,6 +32,7 @@ export interface ReefLevel {
 }
 
 export interface GenerateLevelOptions {
+  packId?: GamePackId;
   previousTargetCount?: number;
   previousBgImage?: string;
   recentWords?: Set<string>;
@@ -48,16 +60,9 @@ const ORTHO_NEIGHBORS: readonly (readonly number[])[] = Array.from({ length: 10 
   return neighbors;
 });
 
-const PLAYABLE_WORDS: readonly string[] = EMMERDALE_WORDS.filter(
-  (w) => w.length >= 3 && w.length <= 10
-);
-
-const HOT_FILL_LETTERS = ['A', 'E', 'R', 'T', 'N', 'S', 'L', 'O', 'I', 'D', 'P', 'M'] as const;
-
-type SceneKey = 'farm' | 'woolpack' | 'dingle' | 'homeFarm' | 'village' | 'storm';
+const HOT_FILL_LETTERS = ['A', 'E', 'R', 'T', 'N', 'S', 'L', 'O', 'I', 'D', 'M', 'P'] as const;
 
 interface ScenePreset {
-  key: SceneKey;
   backgroundImage: string;
   variants: {
     alt: string;
@@ -68,182 +73,275 @@ interface ScenePreset {
   keywords: Set<string>;
 }
 
-const SCENE_PRESETS: Record<SceneKey, ScenePreset> = {
-  farm: {
-    key: 'farm',
-    backgroundImage: emmerdaleFarmImg,
-    variants: [
-      {
-        alt: 'Emmerdale Farm stone farmhouse in the Yorkshire Dales at golden morning light',
-        overlayClass: 'from-slate-950/65 via-emerald-950/25 to-slate-950/70',
-      },
-      {
-        alt: 'Butlers Farm pastures in cool misty Yorkshire dawn',
-        overlayClass: 'from-teal-950/70 via-cyan-950/35 to-slate-950/80',
-        imageClass: 'scale-x-[-1] saturate-90 brightness-90',
-      },
-    ],
-    titles: [
-      'Emmerdale Farm',
-      'Butlers Pastures',
-      'Sugden Heartland',
-      'Yorkshire Harvest',
-      'Dawn Over the Fields',
-    ],
-    keywords: new Set([
-      'FARM', 'SUGDEN', 'ANNIE', 'JACK', 'JOE', 'PEGGY', 'MATT', 'SKILBECK', 'DOLLY',
-      'ANDY', 'VICTORIA', 'ROBERT', 'SARAH', 'BUTLERS', 'BARTON', 'MOIRA', 'PETE', 'ROSS',
-      'FINN', 'ADAM', 'HOLLY', 'MATTY', 'BARN', 'SHEEP', 'LAMB', 'FLOCK', 'HERD', 'COW',
-      'COWS', 'BULL', 'CALF', 'HAY', 'BALE', 'CROP', 'PLOW', 'OAT', 'OATS', 'CORN', 'RYE',
-      'TRACTOR', 'MILK', 'FIELD', 'GATE', 'YARD', 'GLOVER', 'NED', 'DAVE', 'WYCHWOOD',
-    ]),
-  },
-  woolpack: {
-    key: 'woolpack',
-    backgroundImage: woolpackPubImg,
-    variants: [
-      {
-        alt: 'The Woolpack stone village pub glowing warmly at dusk',
-        overlayClass: 'from-slate-950/65 via-amber-950/20 to-slate-950/75',
-      },
-      {
-        alt: 'Cosy evening lanterns glowing outside The Woolpack',
-        overlayClass: 'from-amber-950/70 via-rose-950/25 to-slate-950/80',
-        imageClass: 'scale-x-[-1] saturate-125 brightness-95',
-      },
-    ],
-    titles: [
-      'The Woolpack',
-      'Last Orders',
-      'Woolpack Regulars',
-      'Pints & Village Gossip',
-      'Behind the Bar',
-    ],
-    keywords: new Set([
-      'WOOLPACK', 'PUB', 'BAR', 'TAP', 'INN', 'PINT', 'ALE', 'BREW', 'KEG', 'PIE', 'STEW',
-      'AMOS', 'BREARLY', 'HENRY', 'WILKS', 'SETH', 'BETTY', 'ALAN', 'TURNER', 'DIANE',
-      'CHAS', 'CHARITY', 'MARLON', 'TERRY', 'BOB', 'RYAN', 'GAIL', 'WOOL', 'PACK', 'SIEGE',
-    ]),
-  },
-  dingle: {
-    key: 'dingle',
-    backgroundImage: dingleCottageImg,
-    variants: [
-      {
-        alt: 'Wishing Well stone cottage nestled by Yorkshire woodland at sunset',
-        overlayClass: 'from-slate-950/65 via-stone-950/25 to-slate-950/75',
-      },
-      {
-        alt: 'Wishing Well Cottage under deep blue twilight skies',
-        overlayClass: 'from-indigo-950/70 via-blue-950/35 to-slate-950/80',
-        imageClass: 'scale-x-[-1] hue-rotate-15 brightness-90',
-      },
-    ],
-    titles: [
-      'The Dingle Clan',
-      'Wishing Well Cottage',
-      'The Dingle Code',
-      'Dingle Family Court',
-      'Scrapyard Shenanigans',
-    ],
-    keywords: new Set([
-      'DINGLE', 'WISHING', 'WELL', 'COTTAGE', 'ZAK', 'LISA', 'NELLIE', 'BUTCH', 'BEN',
-      'TINA', 'SAM', 'SAMSON', 'LYDIA', 'CAIN', 'SHADRACH', 'FAITH', 'MANDY', 'DEBBIE',
-      'BELLE', 'AARON', 'NOAH', 'ELI', 'GENNIE', 'VINNY', 'NATE', 'CALEB', 'RUBY', 'DEL',
-      'MOSES', 'EVE', 'LIV', 'CLAN', 'CODE', 'COURT', 'SCRAP', 'PIG', 'STY', 'COOP', 'ALFIE',
-      'PIPER', 'CHIP', 'SCAM', 'HEIST', 'VAN',
-    ]),
-  },
-  homeFarm: {
-    key: 'homeFarm',
-    backgroundImage: homeFarmManorImg,
-    variants: [
-      {
-        alt: 'Home Farm Georgian stone manor estate in misty blue twilight',
-        overlayClass: 'from-slate-950/60 via-sky-950/25 to-slate-950/75',
-      },
-      {
-        alt: 'Golden dusk over Home Farm parkland and the distant Yorkshire Dales',
-        overlayClass: 'from-amber-950/65 via-slate-900/30 to-slate-950/80',
-        imageClass: 'scale-x-[-1] sepia-[0.2] saturate-125 brightness-95',
-      },
-    ],
-    titles: [
-      'Home Farm Estate',
-      'The Tate Dynasty',
-      'Manor Secrets',
-      'High Stakes at Home Farm',
-      'Heirs & Rivals',
-    ],
-    keywords: new Set([
-      'HOME', 'MANOR', 'ESTATE', 'TATE', 'FRANK', 'KIM', 'CHRIS', 'ZOE', 'JAMIE', 'JEAN',
-      'ANDREA', 'MILLIE', 'GRAHAM', 'FOSTER', 'WHITE', 'CHRISSIE', 'REBECCA', 'LACHLAN',
-      'DECLAN', 'MEGAN', 'MACEY', 'WILL', 'DAWN', 'TAYLOR', 'STABLE', 'HORSE', 'PONY',
-      'RACE', 'HUNT', 'HEIR', 'WILLS', 'DEED', 'WOOD', 'WOODS', 'HIDE', 'HOP', 'BISTRO',
-    ]),
-  },
-  village: {
-    key: 'village',
-    backgroundImage: villageMainStreetImg,
-    variants: [
-      {
-        alt: 'Emmerdale village main street with stone bridge and parish church tower',
-        overlayClass: 'from-slate-950/70 via-slate-900/30 to-slate-950/75',
-      },
-      {
-        alt: 'Emmerdale Main Street cottages in crisp morning light',
-        overlayClass: 'from-sky-950/70 via-blue-950/35 to-slate-950/80',
-        imageClass: 'scale-x-[-1] brightness-90 contrast-105',
-      },
-    ],
-    titles: [
-      'Main Street',
-      'Village Legends',
-      'Beckindale Echoes',
-      'Emmerdale Vets & Cafe',
-      'Parish & Post Office',
-    ],
-    keywords: new Set([
-      'VILLAGE', 'PARISH', 'CHURCH', 'VICAR', 'CAFE', 'SHOP', 'POST', 'VET', 'VETS',
-      'SALON', 'GARAGE', 'GRANGE', 'HALL', 'BRIDGE', 'LANE', 'STONE', 'WALL', 'ERIC',
-      'POLLARD', 'VAL', 'DAVID', 'EDNA', 'BIRCH', 'PEARL', 'LEN', 'PADDY', 'KIRK', 'RHONA',
-      'VANESSA', 'LAUREL', 'ASHLEY', 'THOMAS', 'GABBY', 'ARTHUR', 'VIV', 'VIC', 'WINDSOR',
-      'HOPE', 'BRENDA', 'NICOLA', 'RODNEY', 'BERNICE', 'SHARMA', 'JAI', 'PRIYA', 'RISHI',
-      'LIAM', 'CHARLES', 'HARRIET', 'TEA', 'CAKE', 'FETE', 'FAIR', 'SHOW', 'VOW', 'WED',
-      'TOOTSIE', 'PET', 'DOG', 'HOTTEN', 'OTLEY', 'ESHOLT', 'LEEDS', 'BECKINDALE',
-    ]),
-  },
-  storm: {
-    key: 'storm',
-    backgroundImage: yorkshireDalesStormImg,
-    variants: [
-      {
-        alt: 'Dramatic Yorkshire Dales moorland hills and dry-stone wall under breaking storm clouds',
-        overlayClass: 'from-slate-950/60 via-slate-900/20 to-slate-950/75',
-      },
-      {
-        alt: 'Electric storm gathering over the Yorkshire Dales moors',
-        overlayClass: 'from-slate-950/75 via-sky-950/35 to-slate-950/85',
-        imageClass: 'scale-x-[-1] contrast-125 saturate-90',
-      },
-    ],
-    titles: [
-      'Yorkshire Dales',
-      'Super Soap Week',
-      'Storm Over the Moors',
-      'Dales Drama',
-      'Beckindale Cliffhanger',
-    ],
-    keywords: new Set([
-      'STORM', 'CRASH', 'PLANE', 'FIRE', 'FLOOD', 'STUNT', 'FEUD', 'DRAMA', 'SOAP',
-      'MOOR', 'MOORS', 'DALE', 'DALES', 'VALE', 'CRAG', 'BECK', 'YORKSHIRE', 'EMMERDALE',
-      'KING', 'TOM', 'JIMMY', 'CARL', 'MATTHEW', 'MAX', 'SADIE', 'MEENA', 'CAMERON',
-      'PIERCE', 'JAIL', 'COP', 'LAW', 'PLOT', 'LORE', 'ERA', 'AIRE', 'WHARFE', 'ARNCLIFFE',
-    ]),
-  },
+const PACK_SCENES: Record<GamePackId, ScenePreset[]> = {
+  emmerdale: [
+    {
+      backgroundImage: emmerdaleFarmImg,
+      variants: [
+        {
+          alt: 'Emmerdale Farm stone farmhouse in the Yorkshire Dales at golden morning light',
+          overlayClass: 'from-slate-950/65 via-emerald-950/25 to-slate-950/70',
+        },
+        {
+          alt: 'Butlers Farm pastures in cool misty Yorkshire dawn',
+          overlayClass: 'from-teal-950/70 via-cyan-950/35 to-slate-950/80',
+          imageClass: 'scale-x-[-1] saturate-90 brightness-90',
+        },
+      ],
+      titles: ['Emmerdale Farm', 'Butlers Pastures', 'Sugden Heartland', 'Yorkshire Harvest', 'Dawn Over the Fields'],
+      keywords: new Set([
+        'FARM', 'SUGDEN', 'ANNIE', 'JACK', 'JOE', 'PEGGY', 'MATT', 'SKILBECK', 'DOLLY',
+        'ANDY', 'VICTORIA', 'ROBERT', 'SARAH', 'BUTLERS', 'BARTON', 'MOIRA', 'PETE', 'ROSS',
+        'FINN', 'ADAM', 'HOLLY', 'MATTY', 'BARN', 'SHEEP', 'LAMB', 'FLOCK', 'HERD', 'COW',
+        'COWS', 'BULL', 'CALF', 'HAY', 'BALE', 'CROP', 'PLOW', 'OAT', 'OATS', 'CORN', 'RYE',
+        'TRACTOR', 'MILK', 'FIELD', 'GATE', 'YARD', 'GLOVER', 'NED', 'DAVE', 'WYCHWOOD',
+      ]),
+    },
+    {
+      backgroundImage: woolpackPubImg,
+      variants: [
+        {
+          alt: 'The Woolpack stone village pub glowing warmly at dusk',
+          overlayClass: 'from-slate-950/65 via-amber-950/20 to-slate-950/75',
+        },
+        {
+          alt: 'Cosy evening lanterns glowing outside The Woolpack',
+          overlayClass: 'from-amber-950/70 via-rose-950/25 to-slate-950/80',
+          imageClass: 'scale-x-[-1] saturate-125 brightness-95',
+        },
+      ],
+      titles: ['The Woolpack', 'Last Orders', 'Woolpack Regulars', 'Pints & Village Gossip', 'Behind the Bar'],
+      keywords: new Set([
+        'WOOLPACK', 'PUB', 'BAR', 'TAP', 'INN', 'PINT', 'ALE', 'BREW', 'KEG', 'PIE', 'STEW',
+        'AMOS', 'BREARLY', 'HENRY', 'WILKS', 'SETH', 'BETTY', 'ALAN', 'TURNER', 'DIANE',
+        'CHAS', 'CHARITY', 'MARLON', 'TERRY', 'BOB', 'RYAN', 'GAIL', 'WOOL', 'PACK', 'SIEGE',
+      ]),
+    },
+    {
+      backgroundImage: dingleCottageImg,
+      variants: [
+        {
+          alt: 'Wishing Well stone cottage nestled by Yorkshire woodland at sunset',
+          overlayClass: 'from-slate-950/65 via-stone-950/25 to-slate-950/75',
+        },
+        {
+          alt: 'Wishing Well Cottage under deep blue twilight skies',
+          overlayClass: 'from-indigo-950/70 via-blue-950/35 to-slate-950/80',
+          imageClass: 'scale-x-[-1] hue-rotate-15 brightness-90',
+        },
+      ],
+      titles: ['The Dingle Clan', 'Wishing Well Cottage', 'The Dingle Code', 'Dingle Family Court', 'Scrapyard Shenanigans'],
+      keywords: new Set([
+        'DINGLE', 'WISHING', 'WELL', 'COTTAGE', 'ZAK', 'LISA', 'NELLIE', 'BUTCH', 'BEN',
+        'TINA', 'SAM', 'SAMSON', 'LYDIA', 'CAIN', 'SHADRACH', 'FAITH', 'MANDY', 'DEBBIE',
+        'BELLE', 'AARON', 'NOAH', 'ELI', 'GENNIE', 'VINNY', 'NATE', 'CALEB', 'RUBY', 'DEL',
+        'MOSES', 'EVE', 'LIV', 'CLAN', 'CODE', 'COURT', 'SCRAP', 'PIG', 'STY', 'COOP', 'ALFIE',
+        'PIPER', 'CHIP', 'SCAM', 'HEIST', 'VAN',
+      ]),
+    },
+    {
+      backgroundImage: homeFarmManorImg,
+      variants: [
+        {
+          alt: 'Home Farm Georgian stone manor estate in misty blue twilight',
+          overlayClass: 'from-slate-950/60 via-sky-950/25 to-slate-950/75',
+        },
+        {
+          alt: 'Golden dusk over Home Farm parkland and the distant Yorkshire Dales',
+          overlayClass: 'from-amber-950/65 via-slate-900/30 to-slate-950/80',
+          imageClass: 'scale-x-[-1] sepia-[0.2] saturate-125 brightness-95',
+        },
+      ],
+      titles: ['Home Farm Estate', 'The Tate Dynasty', 'Manor Secrets', 'High Stakes at Home Farm', 'Heirs & Rivals'],
+      keywords: new Set([
+        'HOME', 'MANOR', 'ESTATE', 'TATE', 'FRANK', 'KIM', 'CHRIS', 'ZOE', 'JAMIE', 'JEAN',
+        'ANDREA', 'MILLIE', 'GRAHAM', 'FOSTER', 'WHITE', 'CHRISSIE', 'REBECCA', 'LACHLAN',
+        'DECLAN', 'MEGAN', 'MACEY', 'WILL', 'DAWN', 'TAYLOR', 'STABLE', 'HORSE', 'PONY',
+        'RACE', 'HUNT', 'HEIR', 'WILLS', 'DEED', 'WOOD', 'WOODS', 'HIDE', 'HOP', 'BISTRO',
+      ]),
+    },
+    {
+      backgroundImage: villageMainStreetImg,
+      variants: [
+        {
+          alt: 'Emmerdale village main street with stone bridge and parish church tower',
+          overlayClass: 'from-slate-950/70 via-slate-900/30 to-slate-950/75',
+        },
+        {
+          alt: 'Emmerdale Main Street cottages in crisp morning light',
+          overlayClass: 'from-sky-950/70 via-blue-950/35 to-slate-950/80',
+          imageClass: 'scale-x-[-1] brightness-90 contrast-105',
+        },
+      ],
+      titles: ['Main Street', 'Village Legends', 'Beckindale Echoes', 'Emmerdale Vets & Cafe', 'Parish & Post Office'],
+      keywords: new Set([
+        'VILLAGE', 'PARISH', 'CHURCH', 'VICAR', 'CAFE', 'SHOP', 'POST', 'VET', 'VETS',
+        'SALON', 'GARAGE', 'GRANGE', 'HALL', 'BRIDGE', 'LANE', 'STONE', 'WALL', 'ERIC',
+        'POLLARD', 'VAL', 'DAVID', 'EDNA', 'BIRCH', 'PEARL', 'LEN', 'PADDY', 'KIRK', 'RHONA',
+        'VANESSA', 'LAUREL', 'ASHLEY', 'THOMAS', 'GABBY', 'ARTHUR', 'VIV', 'VIC', 'WINDSOR',
+        'HOPE', 'BRENDA', 'NICOLA', 'RODNEY', 'BERNICE', 'SHARMA', 'JAI', 'PRIYA', 'RISHI',
+        'LIAM', 'CHARLES', 'HARRIET', 'TEA', 'CAKE', 'FETE', 'FAIR', 'SHOW', 'VOW', 'WED',
+        'TOOTSIE', 'PET', 'DOG', 'HOTTEN', 'OTLEY', 'ESHOLT', 'LEEDS', 'BECKINDALE',
+      ]),
+    },
+    {
+      backgroundImage: yorkshireDalesStormImg,
+      variants: [
+        {
+          alt: 'Dramatic Yorkshire Dales moorland hills and dry-stone wall under breaking storm clouds',
+          overlayClass: 'from-slate-950/60 via-slate-900/20 to-slate-950/75',
+        },
+        {
+          alt: 'Electric storm gathering over the Yorkshire Dales moors',
+          overlayClass: 'from-slate-950/75 via-sky-950/35 to-slate-950/85',
+          imageClass: 'scale-x-[-1] contrast-125 saturate-90',
+        },
+      ],
+      titles: ['Yorkshire Dales', 'Super Soap Week', 'Storm Over the Moors', 'Dales Drama', 'Beckindale Cliffhanger'],
+      keywords: new Set([
+        'STORM', 'CRASH', 'PLANE', 'FIRE', 'FLOOD', 'STUNT', 'FEUD', 'DRAMA', 'SOAP',
+        'MOOR', 'MOORS', 'DALE', 'DALES', 'VALE', 'CRAG', 'BECK', 'YORKSHIRE', 'EMMERDALE',
+        'KING', 'TOM', 'JIMMY', 'CARL', 'MATTHEW', 'MAX', 'SADIE', 'MEENA', 'CAMERON',
+        'PIERCE', 'JAIL', 'COP', 'LAW', 'PLOT', 'LORE', 'ERA', 'AIRE', 'WHARFE', 'ARNCLIFFE',
+      ]),
+    },
+  ],
+  bolan: [
+    {
+      backgroundImage: electricStageImg,
+      variants: [
+        {
+          alt: '1971 glam rock stage with vintage sunburst Les Paul guitar and Marshall stacks in golden spotlights',
+          overlayClass: 'from-slate-950/65 via-amber-950/25 to-slate-950/75',
+        },
+        {
+          alt: 'Wembley Empire Pool concert stage glowing in smoky midnight blue and gold',
+          overlayClass: 'from-slate-950/70 via-indigo-950/30 to-slate-950/80',
+          imageClass: 'scale-x-[-1] contrast-110 brightness-95',
+        },
+      ],
+      titles: ['Electric Warrior', 'Wembley Empire Pool', '20th Century Riff', 'Born to Boogie', 'Live & Electric'],
+      keywords: new Set([
+        'ELECTRIC', 'WARRIOR', 'BANG', 'GONG', 'GET', 'STAGE', 'LIVE', 'GIG', 'TOUR', 'SHOW',
+        'WEMBLEY', 'EMPIRE', 'POOL', 'ARENA', 'CROWD', 'GUITAR', 'LES', 'GIBSON', 'FENDER',
+        'AMP', 'AMPS', 'FUZZ', 'WAH', 'VOX', 'RIFF', 'CHORD', 'ROCK', 'ROLL', 'CENTURY',
+        'BOY', 'TOY', 'RAW', 'RAMP', 'SHOCK', 'LOUD', 'FIRE', 'FLAME', 'SPARK', 'FLASH',
+        'BILL', 'LEGEND', 'CURRIE', 'STEVE', 'DRUM', 'DRUMS', 'BASS', 'CHILDREN', 'RINGO', 'STARR',
+      ]),
+    },
+    {
+      backgroundImage: glamDiscoImg,
+      variants: [
+        {
+          alt: '1970s London glam rock theater with shimmering mirrorball and burgundy velvet curtains',
+          overlayClass: 'from-slate-950/65 via-rose-950/25 to-slate-950/75',
+        },
+        {
+          alt: 'Ballrooms of Mars glowing with crimson and gold stardust reflections',
+          overlayClass: 'from-purple-950/70 via-rose-950/30 to-slate-950/80',
+          imageClass: 'scale-x-[-1] saturate-115 brightness-95',
+        },
+      ],
+      titles: ['Ballrooms of Mars', 'T. Rextasy Night', 'Glam & Glitter', 'Top of the Pops', 'Dandy in the Underworld'],
+      keywords: new Set([
+        'GLAM', 'GLITTER', 'SATIN', 'VELVET', 'FEATHER', 'BOA', 'SILK', 'LACE', 'BOOTS', 'COAT',
+        'CANE', 'HAT', 'RING', 'RINGS', 'DANDY', 'DISCO', 'BOOGIE', 'DANCE', 'DANCER', 'BALLROOMS',
+        'MARS', 'HOT', 'LOVE', 'LASER', 'SOLID', 'GOLD', 'EASY', 'ACTION', 'GROOVER', 'GROOVE',
+        'TOP', 'POPS', 'BBC', 'POP', 'FAN', 'FANS', 'MANIA', 'TREXTASY', 'DINO', 'GLORIA', 'JONES',
+        'BOWIE', 'DAVID', 'ELTON', 'RUBY', 'JEWEL', 'SHINE', 'SMILE', 'KISS', 'LIPS', 'SUIT', 'SOUL',
+      ]),
+    },
+    {
+      backgroundImage: cosmicSwanImg,
+      variants: [
+        {
+          alt: 'Graceful white swan gliding across a midnight lake beneath a glowing crescent moon and starry sky',
+          overlayClass: 'from-slate-950/60 via-indigo-950/25 to-slate-950/75',
+        },
+        {
+          alt: 'Starlit cosmic waters beneath a crimson-tinted twilight crescent moon',
+          overlayClass: 'from-indigo-950/70 via-slate-900/30 to-slate-950/80',
+          imageClass: 'scale-x-[-1] hue-rotate-15 brightness-95',
+        },
+      ],
+      titles: ['Ride a White Swan', 'Cosmic Dancer', 'Planet Queen', 'Crimson Moon', 'A Beard of Stars'],
+      keywords: new Set([
+        'SWAN', 'WHITE', 'RIDE', 'COSMIC', 'PLANET', 'QUEEN', 'STAR', 'STARS', 'BEARD', 'MOON',
+        'CRIMSON', 'LUNAR', 'SOLAR', 'SUN', 'MAMBO', 'SPACE', 'SPACEBALL', 'RICOCHET', 'COSMOS',
+        'ORBIT', 'COMET', 'UNIVERSE', 'SKY', 'NIGHT', 'DIAMOND', 'HALO', 'PEARL', 'OPAL', 'SEA',
+        'WAVE', 'TIDE', 'WING', 'THUNDER', 'STORM', 'DAWN', 'DREAM', 'TEENAGE', 'VISION', 'DOMINO',
+        'DOVE', 'MONOLITH', 'VENUS', 'LOON', 'MIST', 'SILVER', 'LIGHT', 'BEAM', 'RAY', 'RAYS',
+      ]),
+    },
+    {
+      backgroundImage: sliderVinylImg,
+      variants: [
+        {
+          alt: '1972 London recording studio at midnight with spinning black vinyl, glowing vacuum tubes, and reel-to-reel tape deck',
+          overlayClass: 'from-slate-950/65 via-amber-950/20 to-slate-950/75',
+        },
+        {
+          alt: 'Warm analog studio control room during late-night T. Rex Wax Co. sessions',
+          overlayClass: 'from-stone-950/70 via-amber-950/30 to-slate-950/80',
+          imageClass: 'scale-x-[-1] sepia-[0.15] contrast-105',
+        },
+      ],
+      titles: ['The Slider Sessions', 'Trident Studios', 'T. Rex Wax Co.', 'Château Midnight', 'Tanx & Tape Reels'],
+      keywords: new Set([
+        'SLIDER', 'TANX', 'ZINC', 'ALLOY', 'ZIP', 'GUN', 'VINYL', 'DISC', 'TAPE', 'REEL', 'DEMO',
+        'TRACK', 'ALBUM', 'SINGLE', 'SIDE', 'CHART', 'FLY', 'EMI', 'WAX', 'TRIDENT', 'CHATEAU',
+        'PARIS', 'ABBEY', 'RADIO', 'TONY', 'VISCONTI', 'TELEGRAM', 'SAM', 'METAL', 'GURU', 'MAIN',
+        'MAN', 'BABY', 'STRANGE', 'BABE', 'FLO', 'EDDIE', 'MARK', 'SOUND', 'PIT', 'GLOW', 'BEAT',
+        'HORN', 'SAX', 'CHOIR', 'SONG', 'SING', 'SITAR', 'CHROME', 'BRASS', 'MARC', 'BOLAN', 'REX',
+      ]),
+    },
+    {
+      backgroundImage: mysticForestImg,
+      variants: [
+        {
+          alt: 'Enchanted twilight British forest clearing with acoustic guitar, bongos, and campfire beneath ancient mossy oaks',
+          overlayClass: 'from-slate-950/65 via-emerald-950/25 to-slate-950/75',
+        },
+        {
+          alt: 'Moonlit misty woodland glade from the psychedelic folk era of Tyrannosaurus Rex',
+          overlayClass: 'from-teal-950/70 via-slate-950/30 to-slate-950/80',
+          imageClass: 'scale-x-[-1] saturate-95 brightness-90',
+        },
+      ],
+      titles: ['Unicorn Glade', 'Prophets & Sages', 'The Wizard’s Hat', 'Mystic Lady', 'Bongos in the Woods'],
+      keywords: new Set([
+        'UNICORN', 'PROPHET', 'FOLK', 'MYSTIC', 'LADY', 'WIZARD', 'MAGIC', 'SPELL', 'MYTH',
+        'ELF', 'ELVES', 'FAIRY', 'DRAGON', 'KNIGHT', 'KING', 'CROWN', 'THRONE', 'SWORD', 'CASTLE',
+        'TOWER', 'SPIRES', 'FOREST', 'WOOD', 'WOODS', 'OAK', 'WILLOW', 'ROSE', 'LOTUS', 'TREE',
+        'SEAL', 'SEASONS', 'WARLORD', 'ROYAL', 'DEBORAH', 'DEBORA', 'CAT', 'BLACK', 'BONGO',
+        'BONGOS', 'CONGA', 'MICKEY', 'FINN', 'TOOK', 'HARP', 'FLUTE', 'JOHN', 'PEEL', 'RABBIT',
+        'FIGHTER', 'WOLF', 'BEAR', 'DEER', 'STAG', 'OWL', 'HAWK', 'FOX', 'MOTH', 'JADE', 'DUSK',
+      ]),
+    },
+    {
+      backgroundImage: chromeCruiserImg,
+      variants: [
+        {
+          alt: 'Sleek 1950s midnight-blue chrome classic car parked along a rain-slicked London Soho street at dusk',
+          overlayClass: 'from-slate-950/65 via-sky-950/25 to-slate-950/75',
+        },
+        {
+          alt: 'Warm Soho streetlamp reflections gleaming off vintage chrome fenders after midnight rain',
+          overlayClass: 'from-slate-950/70 via-amber-950/25 to-slate-950/80',
+          imageClass: 'scale-x-[-1] contrast-110 brightness-95',
+        },
+      ],
+      titles: ['Cadillac & Jeepster', 'Soho Rain & Chrome', 'Buick Mackane', 'London Boys', 'New York City Groove'],
+      keywords: new Set([
+        'CADILLAC', 'JEEPSTER', 'BUICK', 'MACKANE', 'TRUCK', 'TYKE', 'CAR', 'CARS', 'AUTO',
+        'DRIVE', 'WHEEL', 'WHEELS', 'HUBCAP', 'MOTOR', 'SPEED', 'ROAD', 'STREET', 'LANE',
+        'SOHO', 'LONDON', 'BOYS', 'BARNES', 'SHRINE', 'CHELSEA', 'HACKNEY', 'NEW', 'YORK', 'CITY',
+        'MOD', 'COOL', 'HIP', 'RAIN', 'IRON', 'STEEL', 'CHUCK', 'BERRY', 'ELVIS', 'BUDDY', 'HOLLY',
+        'CHARIOT', 'CHOOGLE', 'BLUES', 'LEAN', 'WOMAN', 'DIRTY', 'SWEET', 'CLAD', 'LIFE', 'GAS',
+      ]),
+    },
+  ],
 };
-
-const ALL_SCENE_KEYS: readonly SceneKey[] = ['farm', 'woolpack', 'dingle', 'homeFarm', 'village', 'storm'];
 
 function computeTileScores(tiles: string[]): number[] {
   return tiles.map((ch) => RARE_SCORE_MAP[ch.toUpperCase()] ?? 1);
@@ -316,9 +414,6 @@ function popcount(mask: number): number {
   return count;
 }
 
-/**
- * Finds a randomized valid strictly-orthogonal path for `word` onto a partially filled 2x5 grid.
- */
 function findRandomPlacement(
   grid: (string | null)[],
   word: string,
@@ -386,9 +481,6 @@ function findRandomPlacement(
   return bestPath;
 }
 
-/**
- * Computes a 10-bit mask of all tiles used by at least one valid strict-orthogonal path for `word`.
- */
 function getWordCellMask(tiles: string[], word: string): number {
   let mask = 0;
 
@@ -416,23 +508,22 @@ function getWordCellMask(tiles: string[], word: string): number {
   return mask;
 }
 
-function pickSceneAndTitle(targetWords: string[], previousBgImage?: string) {
-  // Score each Emmerdale scene by keyword matches in this puzzle's target words
-  const scores = ALL_SCENE_KEYS.map((key) => {
-    const preset = SCENE_PRESETS[key];
+function pickSceneAndTitle(packId: GamePackId, targetWords: string[], previousBgImage?: string) {
+  const presets = PACK_SCENES[packId];
+  const scores = presets.map((preset) => {
     let matches = 0;
     for (const word of targetWords) {
       if (preset.keywords.has(word)) matches++;
     }
     const repeatPenalty = preset.backgroundImage === previousBgImage ? -10 : 0;
     return {
-      key,
+      preset,
       score: matches * 5 + repeatPenalty + Math.random() * 2,
     };
   });
 
   scores.sort((a, b) => b.score - a.score);
-  const chosenPreset = SCENE_PRESETS[scores[0].key];
+  const chosenPreset = scores[0].preset;
   const variant = chosenPreset.variants[Math.floor(Math.random() * chosenPreset.variants.length)];
   const title = chosenPreset.titles[Math.floor(Math.random() * chosenPreset.titles.length)];
 
@@ -452,24 +543,44 @@ interface CandidateBoard {
   score: number;
 }
 
-function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): CandidateBoard | null {
+function buildPuzzleCandidate(
+  playableWords: readonly string[],
+  desiredCount: number,
+  recentWords: Set<string>,
+  priorityWords?: Set<string>
+): CandidateBoard | null {
   const highDensity = desiredCount >= 6;
-  const maxAttempts = highDensity ? 95 : 50;
+  const maxAttempts = highDensity ? 95 : 55;
   let bestExact: CandidateBoard | null = null;
   let bestFallback: CandidateBoard | null = null;
+
+  const hasPriority = Boolean(priorityWords && priorityWords.size > 0);
+  const priorityPlayable = hasPriority
+    ? playableWords.filter((w) => priorityWords!.has(w))
+    : playableWords;
+  const secondaryPlayable = hasPriority
+    ? playableWords.filter((w) => !priorityWords!.has(w))
+    : [];
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const grid: (string | null)[] = new Array(10).fill(null);
 
-    // Pick an anchor word length suited to the target word count
     const minAnchorLen = highDensity ? 3 : desiredCount <= 4 ? 5 : 4;
     const maxAnchorLen = highDensity ? 5 : desiredCount === 3 ? 9 : 7;
 
-    let anchorPool = PLAYABLE_WORDS.filter(
+    // Always anchor from priority words (song titles & people names) when available
+    let anchorPool = priorityPlayable.filter(
       (w) => w.length >= minAnchorLen && w.length <= maxAnchorLen && !recentWords.has(w)
     );
-    if (anchorPool.length < 10) {
-      anchorPool = PLAYABLE_WORDS.filter((w) => w.length >= minAnchorLen && w.length <= maxAnchorLen);
+    if (anchorPool.length < 8) {
+      anchorPool = priorityPlayable.filter(
+        (w) => w.length >= minAnchorLen && w.length <= maxAnchorLen
+      );
+    }
+    if (anchorPool.length === 0) {
+      anchorPool = playableWords.filter(
+        (w) => w.length >= minAnchorLen && w.length <= maxAnchorLen
+      );
     }
 
     const anchor = anchorPool[Math.floor(Math.random() * anchorPool.length)];
@@ -479,11 +590,17 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
       grid[cell] = anchor[i];
     });
 
-    // Pack additional intersecting Emmerdale words until the 2x5 grid is full
     const maxPackLen = highDensity ? 5 : 7;
-    const candidatePool = shuffleArray(
-      PLAYABLE_WORDS.filter((w) => w !== anchor && w.length >= 3 && w.length <= maxPackLen)
+    // Pack priority song/people words onto the grid FIRST, then fall back to secondary words only if cells remain
+    const priorityPackCandidates = shuffleArray(
+      priorityPlayable.filter((w) => w !== anchor && w.length >= 3 && w.length <= maxPackLen)
     );
+    const secondaryPackCandidates = hasPriority
+      ? shuffleArray(
+          secondaryPlayable.filter((w) => w !== anchor && w.length >= 3 && w.length <= maxPackLen)
+        )
+      : [];
+    const candidatePool = [...priorityPackCandidates, ...secondaryPackCandidates];
 
     for (let p = 0; p < candidatePool.length; p++) {
       const emptyCount = grid.filter((c) => c === null).length;
@@ -507,21 +624,20 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
       }
     }
 
-    // Fill any stray empty cell with a high-connectivity Emmerdale letter
     const completedTiles: string[] = grid.map(
       (cell) => cell ?? HOT_FILL_LETTERS[Math.floor(Math.random() * HOT_FILL_LETTERS.length)]
     );
 
-    // Solve ALL valid Emmerdale words reachable via strict horizontal/vertical swipes
-    const validEntries: { word: string; mask: number; freshness: number }[] = [];
-    for (let i = 0; i < PLAYABLE_WORDS.length; i++) {
-      const word = PLAYABLE_WORDS[i];
+    const validEntries: { word: string; mask: number; freshness: number; isPriority: number }[] = [];
+    for (let i = 0; i < playableWords.length; i++) {
+      const word = playableWords[i];
       const mask = getWordCellMask(completedTiles, word);
       if (mask !== 0) {
         validEntries.push({
           word,
           mask,
           freshness: recentWords.has(word) ? 0 : 1,
+          isPriority: hasPriority && priorityWords!.has(word) ? 1 : 0,
         });
       }
     }
@@ -529,11 +645,10 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
     if (validEntries.length < 3) continue;
 
     const pickCount = Math.min(desiredCount, validEntries.length);
-    const chosen: { word: string; mask: number; freshness: number }[] = [];
+    const chosen: { word: string; mask: number; freshness: number; isPriority: number }[] = [];
     const chosenSet = new Set<string>();
     let coveredMask = 0;
 
-    // Always try to keep our fresh anchor word
     const anchorEntry = validEntries.find((v) => v.word === anchor);
     if (anchorEntry) {
       chosen.push(anchorEntry);
@@ -542,7 +657,7 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
     }
 
     while (chosen.length < pickCount) {
-      let bestItem: { word: string; mask: number; freshness: number } | null = null;
+      let bestItem: { word: string; mask: number; freshness: number; isPriority: number } | null = null;
       let bestItemScore = -1e9;
 
       for (let i = 0; i < validEntries.length; i++) {
@@ -551,6 +666,7 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
         const newBits = popcount(item.mask & ~coveredMask);
         const itemScore =
           newBits * 25 +
+          item.isPriority * 38 +
           item.freshness * 14 +
           Math.min(item.word.length, 6) * 2 +
           Math.random() * 3;
@@ -568,6 +684,7 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
 
     const coverage = popcount(coveredMask);
     const freshCount = chosen.reduce((acc, c) => acc + c.freshness, 0);
+    const priorityCount = chosen.reduce((acc, c) => acc + c.isPriority, 0);
     const bonusPotential = validEntries.length - chosen.length;
     const candidate: CandidateBoard = {
       tiles: completedTiles,
@@ -575,14 +692,21 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
         .map((c) => c.word)
         .sort((a, b) => a.length - b.length || a.localeCompare(b)),
       coverage,
-      score: coverage * 100 + chosen.length * 40 + freshCount * 15 + Math.min(bonusPotential, 6) * 4,
+      score:
+        coverage * 100 +
+        chosen.length * 40 +
+        priorityCount * 55 +
+        freshCount * 15 +
+        Math.min(bonusPotential, 6) * 4,
     };
+
+    const meetsPriorityGoal = !hasPriority || priorityCount >= Math.max(2, desiredCount - 1);
 
     if (chosen.length === desiredCount) {
       if (!bestExact || candidate.score > bestExact.score) {
         bestExact = candidate;
       }
-      if (coverage === 10 && freshCount >= Math.max(2, desiredCount - 1)) {
+      if (coverage === 10 && meetsPriorityGoal && freshCount >= Math.max(2, desiredCount - 1)) {
         return bestExact;
       }
     } else if (!bestFallback || candidate.score > bestFallback.score) {
@@ -594,33 +718,53 @@ function buildPuzzleCandidate(desiredCount: number, recentWords: Set<string>): C
 }
 
 /**
- * Generates a fresh, randomized, 100% valid orthogonal Emmerdale puzzle from the full dictionary.
- * Never repeats a fixed loop — supports endless levels with varied word counts (3 to 7).
+ * Generates a fresh, randomized, 100% valid orthogonal puzzle for the chosen pack (EmmerWord or BolanWord).
  */
 export function generateEndlessLevel(
   levelId: number,
   options: GenerateLevelOptions = {}
 ): ReefLevel {
-  const { previousTargetCount, previousBgImage, recentWords = new Set<string>() } = options;
+  const {
+    packId = 'emmerdale',
+    previousTargetCount,
+    previousBgImage,
+    recentWords = new Set<string>(),
+  } = options;
+
+  const packConfig = GAME_PACKS[packId];
+  const playableWords = packConfig.words.filter((w) => w.length >= 3 && w.length <= 10);
+  const priorityWords = packConfig.priorityWords;
 
   const countChoices = TARGET_COUNT_OPTIONS.filter((c) => c !== previousTargetCount);
   const desiredCount = countChoices[Math.floor(Math.random() * countChoices.length)];
 
-  const generated =
-    buildPuzzleCandidate(desiredCount, recentWords) ??
-    buildPuzzleCandidate(4, new Set<string>()) ?? {
-      tiles: ['J', 'O', 'E', 'L', 'A', 'F', 'A', 'R', 'M', 'V'],
-      targetWords: ['JOE', 'VAL', 'FARM', 'VALE'],
-      coverage: 10,
-      score: 1000,
-    };
+  const fallbackBoard: CandidateBoard =
+    packId === 'bolan'
+      ? {
+          tiles: ['M', 'A', 'R', 'C', 'S', 'G', 'O', 'N', 'G', 'W'],
+          targetWords: ['MARC', 'GONG', 'SONG', 'SWAN'],
+          coverage: 10,
+          score: 1000,
+        }
+      : {
+          tiles: ['J', 'O', 'E', 'L', 'A', 'F', 'A', 'R', 'M', 'V'],
+          targetWords: ['JOE', 'VAL', 'FARM', 'VALE'],
+          coverage: 10,
+          score: 1000,
+        };
 
-  const scene = pickSceneAndTitle(generated.targetWords, previousBgImage);
+  const generated =
+    buildPuzzleCandidate(playableWords, desiredCount, recentWords, priorityWords) ??
+    buildPuzzleCandidate(playableWords, 4, new Set<string>(), priorityWords) ??
+    fallbackBoard;
+
+  const scene = pickSceneAndTitle(packId, generated.targetWords, previousBgImage);
 
   return {
     id: levelId,
     name: scene.title,
-    pack: 'EMMERDALE',
+    pack: packConfig.packCode,
+    packId,
     tiles: generated.tiles,
     tileBadges: getRemainingTileUsage(generated.tiles, generated.targetWords),
     tileScores: computeTileScores(generated.tiles),

@@ -1,11 +1,13 @@
 import React from 'react';
 import { X, BookOpen, Sparkles, Star, Zap } from 'lucide-react';
 import { ScoreBreakdown } from '../types.ts';
+import { GamePackConfig } from '../data/packs.ts';
 
 interface WordDetailModalProps {
   word: string | null;
   definition?: string;
   scoreBreakdown?: ScoreBreakdown;
+  packConfig: GamePackConfig;
   onClose: () => void;
 }
 
@@ -13,6 +15,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   word,
   definition,
   scoreBreakdown,
+  packConfig,
   onClose
 }) => {
   if (!word) return null;
@@ -37,7 +40,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               {word}
             </h3>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Emmerdale Word ({word.length} letters)
+              {packConfig.subjectLabel} Word ({word.length} letters)
             </span>
           </div>
         </div>
@@ -101,10 +104,10 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         {/* Word Definition */}
         <div className="my-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-black/5 dark:border-white/5">
           <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">
-            Emmerdale Trivia
+            {packConfig.triviaTitle}
           </p>
           <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-            {definition || 'A featured word from the full history of Emmerdale & Emmerdale Farm.'}
+            {definition || packConfig.triviaFallback}
           </p>
         </div>
 
@@ -112,7 +115,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-black/5 dark:border-white/5">
           <div className="flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Emmerdale Full History (1972–Present)</span>
+            <span>{packConfig.triviaFooter}</span>
           </div>
         </div>
       </div>

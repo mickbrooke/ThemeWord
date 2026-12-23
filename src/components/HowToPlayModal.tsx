@@ -1,12 +1,14 @@
 import React from 'react';
-import { X, CheckCircle, HandMetal, Sparkles, Star, Zap, BookCheck } from 'lucide-react';
+import { X, CheckCircle, HandMetal } from 'lucide-react';
+import { GamePackConfig } from '../data/packs.ts';
 
 interface HowToPlayModalProps {
   isOpen: boolean;
   onClose: () => void;
+  packConfig: GamePackConfig;
 }
 
-export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
+export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose, packConfig }) => {
   if (!isOpen) return null;
 
   return (
@@ -25,10 +27,10 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
           </div>
           <div>
             <h3 className="font-display font-extrabold text-xl text-slate-900 dark:text-white">
-              EmmerWord Rules
+              {packConfig.brandName} Rules
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Only words from Emmerdale&apos;s full history (1972–present) count
+              {packConfig.rulesTagline}
             </p>
           </div>
         </div>
@@ -55,10 +57,10 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             </span>
             <div>
               <p className="font-semibold text-slate-900 dark:text-white">
-                Emmerdale Words Only
+                {packConfig.subjectLabel} Words Only
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Only characters, families, locations, pets, and iconic village terms from Emmerdale &amp; Emmerdale Farm (1972–present) are accepted.
+                {packConfig.rulesWordDesc}
               </p>
             </div>
           </div>
@@ -72,7 +74,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
                 Earn Bonus Words (+50 PTS)
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Any extra Emmerdale word swiped on the grid earns +50 bonus points! Tap found target words to read their Emmerdale trivia.
+                {packConfig.bonusDesc} Tap found target words to read their trivia.
               </p>
             </div>
           </div>
@@ -83,10 +85,10 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             </span>
             <div>
               <p className="font-semibold text-slate-900 dark:text-white">
-                Hints &amp; Endless Run
+                Switch Games &amp; Endless Runs
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Tap the golden <strong>Hint</strong> bulb in the top bar to reveal a letter, or tap the level number badge to view your endless run or start a brand-new randomized run!
+                Tap the pink edition badge (<strong>DALES</strong> / <strong>T. REX</strong>) to switch between EmmerWord and BolanWord anytime, or tap the level number to view your endless run!
               </p>
             </div>
           </div>
