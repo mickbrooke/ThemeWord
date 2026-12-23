@@ -25,6 +25,7 @@ export interface ReefLevel {
   tileBadges: number[];
   tileScores: number[];
   targetWords: string[];
+  wordPaths: Record<string, number[]>;
   backgroundImage: string;
   backgroundAlt: string;
   backgroundOverlayClass: string;
@@ -355,40 +356,57 @@ function isOrthoAdjacent(i: number, j: number): boolean {
   return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
 }
 
+function findFirstOrthoPath(tiles: string[], word: string): number[] | null {
+  let found: number[] | null = null;
+
+  const dfs = (pos: number, idx: number, visitedMask: number, path: number[]) => {
+    if (found) return;
+    if (pos === word.length) {
+      found = [...path];
+      return;
+    }
+    const ch = word[pos];
+    const neighbors = ORTHO_NEIGHBORS[idx];
+    for (let k = 0; k < neighbors.length; k++) {
+      const next = neighbors[k];
+      if (!(visitedMask & (1 << next)) && tiles[next] === ch) {
+        path.push(next);
+        dfs(pos + 1, next, visitedMask | (1 << next), path);
+        path.pop();
+        if (found) return;
+      }
+    }
+  };
+
+  for (let start = 0; start < tiles.length; start++) {
+    if (tiles[start] === word[0]) {
+      dfs(1, start, 1 << start, [start]);
+      if (found) return found;
+    }
+  }
+
+  return found;
+}
+
 /**
- * Counts how many of the given words have at least one valid horizontal/vertical
- * path passing through each tile index (0..9). Tiles with 0 are not needed for any remaining word.
+ * Counts how many remaining words use each tile index (0..9) along their canonical
+ * horizontal/vertical path. Using one canonical path per word guarantees every remaining
+ * word stays 100% swipeable while never leaving stray duplicate tiles behind.
  */
-export function getRemainingTileUsage(tiles: string[], words: string[]): number[] {
+export function getRemainingTileUsage(
+  tiles: string[],
+  words: string[],
+  wordPaths?: Record<string, number[]>
+): number[] {
   const counts = new Array<number>(tiles.length).fill(0);
 
   for (const word of words) {
-    const usedByWord = new Set<number>();
-
-    const dfs = (pos: number, idx: number, visited: Set<number>, path: number[]) => {
-      if (pos === word.length) {
-        for (const tileId of path) usedByWord.add(tileId);
-        return;
+    const path = wordPaths?.[word] ?? findFirstOrthoPath(tiles, word);
+    if (!path) continue;
+    for (const tileId of path) {
+      if (tileId >= 0 && tileId < counts.length) {
+        counts[tileId] += 1;
       }
-      for (let next = 0; next < tiles.length; next++) {
-        if (!visited.has(next) && tiles[next] === word[pos] && isOrthoAdjacent(idx, next)) {
-          visited.add(next);
-          path.push(next);
-          dfs(pos + 1, next, visited, path);
-          path.pop();
-          visited.delete(next);
-        }
-      }
-    };
-
-    for (let start = 0; start < tiles.length; start++) {
-      if (tiles[start] === word[0]) {
-        dfs(1, start, new Set([start]), [start]);
-      }
-    }
-
-    for (const tileId of usedByWord) {
-      counts[tileId] += 1;
     }
   }
 
@@ -481,12 +499,22 @@ function findRandomPlacement(
   return bestPath;
 }
 
-function getWordCellMask(tiles: string[], word: string): number {
-  let mask = 0;
+interface PathCandidate {
+  path: number[];
+  mask: number;
+}
 
-  const dfs = (pos: number, idx: number, visitedMask: number) => {
+function getWordPathCandidates(tiles: string[], word: string, maxPaths = 6): PathCandidate[] {
+  const results: PathCandidate[] = [];
+  const seenMasks = new Set<number>();
+
+  const dfs = (pos: number, idx: number, visitedMask: number, path: number[]) => {
+    if (results.length >= maxPaths) return;
     if (pos === word.length) {
-      mask |= visitedMask;
+      if (!seenMasks.has(visitedMask)) {
+        seenMasks.add(visitedMask);
+        results.push({ path: [...path], mask: visitedMask });
+      }
       return;
     }
     const ch = word[pos];
@@ -494,18 +522,22 @@ function getWordCellMask(tiles: string[], word: string): number {
     for (let k = 0; k < neighbors.length; k++) {
       const next = neighbors[k];
       if (!(visitedMask & (1 << next)) && tiles[next] === ch) {
-        dfs(pos + 1, next, visitedMask | (1 << next));
+        path.push(next);
+        dfs(pos + 1, next, visitedMask | (1 << next), path);
+        path.pop();
+        if (results.length >= maxPaths) return;
       }
     }
   };
 
   for (let start = 0; start < 10; start++) {
     if (tiles[start] === word[0]) {
-      dfs(1, start, 1 << start);
+      dfs(1, start, 1 << start, [start]);
+      if (results.length >= maxPaths) break;
     }
   }
 
-  return mask;
+  return results;
 }
 
 function pickSceneAndTitle(packId: GamePackId, targetWords: string[], previousBgImage?: string) {
@@ -539,6 +571,7 @@ function pickSceneAndTitle(packId: GamePackId, targetWords: string[], previousBg
 interface CandidateBoard {
   tiles: string[];
   targetWords: string[];
+  wordPaths: Record<string, number[]>;
   coverage: number;
   score: number;
 }
@@ -628,14 +661,19 @@ function buildPuzzleCandidate(
       (cell) => cell ?? HOT_FILL_LETTERS[Math.floor(Math.random() * HOT_FILL_LETTERS.length)]
     );
 
-    const validEntries: { word: string; mask: number; freshness: number; isPriority: number }[] = [];
+    const validEntries: {
+      word: string;
+      paths: PathCandidate[];
+      freshness: number;
+      isPriority: number;
+    }[] = [];
     for (let i = 0; i < playableWords.length; i++) {
       const word = playableWords[i];
-      const mask = getWordCellMask(completedTiles, word);
-      if (mask !== 0) {
+      const paths = getWordPathCandidates(completedTiles, word);
+      if (paths.length > 0) {
         validEntries.push({
           word,
-          mask,
+          paths,
           freshness: recentWords.has(word) ? 0 : 1,
           isPriority: hasPriority && priorityWords!.has(word) ? 1 : 0,
         });
@@ -645,52 +683,97 @@ function buildPuzzleCandidate(
     if (validEntries.length < 3) continue;
 
     const pickCount = Math.min(desiredCount, validEntries.length);
-    const chosen: { word: string; mask: number; freshness: number; isPriority: number }[] = [];
+    const chosen: {
+      word: string;
+      path: number[];
+      mask: number;
+      freshness: number;
+      isPriority: number;
+    }[] = [];
     const chosenSet = new Set<string>();
     let coveredMask = 0;
 
     const anchorEntry = validEntries.find((v) => v.word === anchor);
     if (anchorEntry) {
-      chosen.push(anchorEntry);
+      const anchorMask = anchorPath.reduce((acc, cell) => acc | (1 << cell), 0);
+      chosen.push({
+        word: anchorEntry.word,
+        path: [...anchorPath],
+        mask: anchorMask,
+        freshness: anchorEntry.freshness,
+        isPriority: anchorEntry.isPriority,
+      });
       chosenSet.add(anchorEntry.word);
-      coveredMask |= anchorEntry.mask;
+      coveredMask |= anchorMask;
     }
 
     while (chosen.length < pickCount) {
-      let bestItem: { word: string; mask: number; freshness: number; isPriority: number } | null = null;
+      let bestPick: {
+        word: string;
+        path: number[];
+        mask: number;
+        freshness: number;
+        isPriority: number;
+      } | null = null;
       let bestItemScore = -1e9;
 
       for (let i = 0; i < validEntries.length; i++) {
         const item = validEntries[i];
         if (chosenSet.has(item.word)) continue;
-        const newBits = popcount(item.mask & ~coveredMask);
+
+        // Pick the single canonical orthogonal path for this word that covers the most uncovered tiles
+        let bestPathCandidate = item.paths[0];
+        let bestNewBits = popcount(bestPathCandidate.mask & ~coveredMask);
+        for (let p = 1; p < item.paths.length; p++) {
+          const candidatePath = item.paths[p];
+          const newBits = popcount(candidatePath.mask & ~coveredMask);
+          if (newBits > bestNewBits) {
+            bestNewBits = newBits;
+            bestPathCandidate = candidatePath;
+          }
+        }
+
+        const duplicatePathPenalty = item.paths.length > 1 ? -6 : 0;
         const itemScore =
-          newBits * 25 +
+          bestNewBits * 25 +
           item.isPriority * 38 +
           item.freshness * 14 +
           Math.min(item.word.length, 6) * 2 +
+          duplicatePathPenalty +
           Math.random() * 3;
         if (itemScore > bestItemScore) {
           bestItemScore = itemScore;
-          bestItem = item;
+          bestPick = {
+            word: item.word,
+            path: bestPathCandidate.path,
+            mask: bestPathCandidate.mask,
+            freshness: item.freshness,
+            isPriority: item.isPriority,
+          };
         }
       }
 
-      if (!bestItem) break;
-      chosen.push(bestItem);
-      chosenSet.add(bestItem.word);
-      coveredMask |= bestItem.mask;
+      if (!bestPick) break;
+      chosen.push(bestPick);
+      chosenSet.add(bestPick.word);
+      coveredMask |= bestPick.mask;
     }
 
     const coverage = popcount(coveredMask);
     const freshCount = chosen.reduce((acc, c) => acc + c.freshness, 0);
     const priorityCount = chosen.reduce((acc, c) => acc + c.isPriority, 0);
     const bonusPotential = validEntries.length - chosen.length;
+    const wordPaths: Record<string, number[]> = {};
+    for (const item of chosen) {
+      wordPaths[item.word] = item.path;
+    }
+
     const candidate: CandidateBoard = {
       tiles: completedTiles,
       targetWords: chosen
         .map((c) => c.word)
         .sort((a, b) => a.length - b.length || a.localeCompare(b)),
+      wordPaths,
       coverage,
       score:
         coverage * 100 +
@@ -741,14 +824,25 @@ export function generateEndlessLevel(
   const fallbackBoard: CandidateBoard =
     packId === 'bolan'
       ? {
-          tiles: ['M', 'A', 'R', 'C', 'S', 'G', 'O', 'N', 'G', 'W'],
-          targetWords: ['MARC', 'GONG', 'SONG', 'SWAN'],
+          tiles: ['S', 'W', 'A', 'N', 'G', 'O', 'N', 'G', 'N', 'O'],
+          targetWords: ['GONG', 'SONG', 'SWAN'],
+          wordPaths: {
+            SWAN: [0, 1, 2, 3],
+            SONG: [0, 5, 6, 7],
+            GONG: [4, 9, 8, 7],
+          },
           coverage: 10,
           score: 1000,
         }
       : {
           tiles: ['J', 'O', 'E', 'L', 'A', 'F', 'A', 'R', 'M', 'V'],
           targetWords: ['JOE', 'VAL', 'FARM', 'VALE'],
+          wordPaths: {
+            JOE: [0, 1, 2],
+            VAL: [9, 4, 3],
+            FARM: [5, 6, 7, 8],
+            VALE: [9, 4, 3, 2],
+          },
           coverage: 10,
           score: 1000,
         };
@@ -766,9 +860,10 @@ export function generateEndlessLevel(
     pack: packConfig.packCode,
     packId,
     tiles: generated.tiles,
-    tileBadges: getRemainingTileUsage(generated.tiles, generated.targetWords),
+    tileBadges: getRemainingTileUsage(generated.tiles, generated.targetWords, generated.wordPaths),
     tileScores: computeTileScores(generated.tiles),
     targetWords: generated.targetWords,
+    wordPaths: generated.wordPaths,
     backgroundImage: scene.backgroundImage,
     backgroundAlt: scene.backgroundAlt,
     backgroundOverlayClass: scene.backgroundOverlayClass,

@@ -98,7 +98,11 @@ export default function App() {
     const remainingWords = currentLevel.targetWords.filter(
       (w) => !activeRun.foundTargetWords.has(w)
     );
-    const remainingCounts = getRemainingTileUsage(currentLevel.tiles, remainingWords);
+    const remainingCounts = getRemainingTileUsage(
+      currentLevel.tiles,
+      remainingWords,
+      currentLevel.wordPaths
+    );
 
     return currentLevel.tiles.map((letter, index) => {
       const remainingCount = remainingCounts[index] ?? 0;
@@ -555,15 +559,9 @@ export default function App() {
 
         {/* Sub-header Bar */}
         <div className="w-full max-w-md mx-auto px-4 py-1 flex items-center justify-between gap-2 text-xs font-bold shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="tracking-wider uppercase text-white font-display text-[11px] xs:text-xs shrink-0">
-              WORDS TO FIND: {activeRun.foundTargetWords.size}/{currentLevel.targetWords.length}
-            </span>
-            <span className={`${packConfig.separatorClass} shrink-0`}>·</span>
-            <span className={`${packConfig.accentTextClass} text-[11px] xs:text-xs font-semibold truncate`}>
-              {currentLevel.name}
-            </span>
-          </div>
+          <span className="tracking-wider uppercase text-white font-display text-[11px] xs:text-xs shrink-0">
+            WORDS TO FIND: {activeRun.foundTargetWords.size}/{currentLevel.targetWords.length}
+          </span>
           <button
             onClick={() => setIsBonusModalOpen(true)}
             className="px-3 py-0.5 rounded-full bg-[#f59e0b] hover:bg-amber-400 text-slate-950 font-black text-[11px] xs:text-xs shadow-xs active:scale-95 transition-all cursor-pointer flex items-center gap-1 shrink-0"
@@ -641,7 +639,6 @@ export default function App() {
       <LevelCompleteModal
         isOpen={isLevelCompleteOpen}
         levelNumber={currentLevel.id}
-        levelName={currentLevel.name}
         score={activeRun.score}
         bestScore={highScores.packs[activePackId].bestScore}
         isNewBest={activeRun.isNewBestRun}

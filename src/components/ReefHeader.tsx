@@ -41,7 +41,7 @@ export const ReefHeader: React.FC<ReefHeaderProps> = ({
   const otherGameName = packConfig.id === 'emmerdale' ? 'BolanWord' : 'EmmerWord';
 
   return (
-    <header className="w-full shrink-0 px-3 xs:px-4 pt-2.5 pb-1 flex items-center justify-between select-none">
+    <header className="w-full max-w-md mx-auto shrink-0 px-3 xs:px-4 pt-2.5 pb-1 flex items-center justify-between select-none">
       {/* Left: Round Level Number Badge + Title & Switchable Edition Badge */}
       <div className="flex items-center gap-2 xs:gap-2.5 relative">
         <button

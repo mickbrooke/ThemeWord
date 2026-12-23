@@ -161,7 +161,7 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <div className="font-bold text-sm leading-tight truncate">{lvl.name}</div>
+                      <div className="font-bold text-sm leading-tight truncate">Level {lvl.id}</div>
                       <div className="text-[11px] text-sky-300/80 mt-0.5">
                         {lvl.targetWords.length} words to find
                       </div>

@@ -5,7 +5,6 @@ import { Star, Trophy, ArrowRight, RotateCcw, Crown } from 'lucide-react';
 interface LevelCompleteModalProps {
   isOpen: boolean;
   levelNumber: number;
-  levelName: string;
   score: number;
   bestScore: number;
   isNewBest: boolean;
@@ -18,7 +17,6 @@ interface LevelCompleteModalProps {
 export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   isOpen,
   levelNumber,
-  levelName,
   score,
   bestScore,
   isNewBest,
@@ -56,12 +54,8 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
             ))}
           </div>
 
-          <span className="text-cyan-300 font-bold uppercase tracking-widest text-xs mb-1">
-            Level {levelNumber} Cleared!
-          </span>
-
           <h2 className="text-2xl font-black font-display text-white mb-2">
-            {levelName}
+            Level {levelNumber} Cleared!
           </h2>
 
           {isNewBest && (
